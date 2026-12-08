@@ -29,4 +29,17 @@ python3 -m unittest
 
 设置三个不同的 CATALOG_*_TOKEN 后运行 `python3 -m app serve --seed`。使用 Docker 时，也可运行 `docker compose up --build`。默认绑定同机的 8000 端口。
 
-可用接口见 [HTTP 字段](docs/http.md)，上线与回滚规则见 [变更发布](docs/releases.md)。
+可用接口见 [HTTP 字段](docs/http.md)，上线与回滚规则见 [变更发布](docs/releases.md)，晚班复盘口径见 [复盘单](docs/reviews.md)。
+
+## 晚班复盘
+
+```sh
+python3 -m app review -                      # 试算复盘单，不落库
+python3 -m app review - --publish --key 班次-2026-12-08
+python3 -m app review-live                  # 读取当前发布的完整清单
+python3 -m app review-live --review-no 1    # 读取历史版本
+python3 -m app reviews                      # 发布历史
+```
+
+复盘按曝光位次把每段分到前/后位两个桶，用实际到达回执区分路线本身顺手与靠前展示效应；
+样本不足、单一位次或反馈冲突的段标记为待复核。发布失败保留旧版清单，补录与重试不重复计数。

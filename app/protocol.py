@@ -55,6 +55,12 @@ def dispatch_get(service, actor, path, query):
         return {"events": service.events(actor, query_integer(query, "after", 0))}
     if path == "/v1/measurements":
         return service.measurements(actor, query_integer(query, "generation"))
+    if path == "/v1/reviews":
+        return service.review_history(actor, query_integer(query, "limit", 50))
+    if path == "/v1/reviews/live":
+        return service.review_sheet(actor)
+    if path == "/v1/reviews/sheet":
+        return service.review_sheet(actor, query_integer(query, "review_no"))
     raise Missing("No such endpoint")
 
 
@@ -65,6 +71,12 @@ def dispatch_post(service, actor, path, payload, key):
         return service.preview(actor, payload)
     if path == "/v1/feedback":
         return service.add_feedback(actor, payload)
+    if path == "/v1/reviews/preview":
+        return service.review_preview(actor, payload)
+    if path == "/v1/reviews/publish":
+        if not key:
+            raise BusinessError("Idempotency-Key is required to publish a review sheet")
+        return service.review_publish(actor, payload, key)
     commands = {"ingest", "stage", "publish", "rollback", "operate"}
     prefix = "/v1/"
     if path.startswith(prefix) and path[len(prefix):] in commands:

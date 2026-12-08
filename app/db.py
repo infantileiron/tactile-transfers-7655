@@ -3,7 +3,22 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from app.errors import Unavailable
+from app.jsoncodec import load
 from app.schema import SCHEMA, VERSION
+
+
+def _migrate_version_one(db):
+    # Version 2 records each item's rank inside an impression. Backfill the rank
+    # table from the ordered id lists captured by earlier versions before the new
+    # tables are created, so night-shift reviews cover historical exposures.
+    legacy = [dict(row) for row in db.execute("SELECT id, ids FROM impressions ORDER BY id")]
+    for statement in SCHEMA.split(";"):
+        if statement.strip():
+            db.execute(statement)
+    for row in legacy:
+        items = load(row["ids"])
+        db.executemany("INSERT INTO exposure_items(impression,item,position) VALUES (?,?,?)",
+                       ((row["id"], item, position) for position, item in enumerate(items, start=1)))
 
 
 class Store:
@@ -24,9 +39,12 @@ class Store:
             if version > VERSION:
                 raise Unavailable("Database was written by a newer version")
             if version != VERSION:
-                for statement in SCHEMA.split(";"):
-                    if statement.strip():
-                        db.execute(statement)
+                if version == 1:
+                    _migrate_version_one(db)
+                else:
+                    for statement in SCHEMA.split(";"):
+                        if statement.strip():
+                            db.execute(statement)
                 db.execute(f"PRAGMA user_version={VERSION}")
 
     @contextmanager

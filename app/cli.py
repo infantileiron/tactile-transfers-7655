@@ -51,6 +51,17 @@ def command_handler(args, service, actor):
         return {"events": service.events(actor, args.after)}
     if command == "measurements":
         return service.measurements(actor, args.generation)
+    if command == "review":
+        payload = input_file(args.input) if args.input else None
+        if args.publish:
+            if not args.key:
+                raise BusinessError("--key is required when publishing a review sheet")
+            return service.review_publish(actor, payload, args.key)
+        return service.review_preview(actor, payload)
+    if command == "reviews":
+        return service.review_history(actor, args.limit)
+    if command == "review-live":
+        return service.review_sheet(actor, args.review_no)
     body = input_file(args.input)
     if command == "search":
         return service.search(actor, body, args.observe)

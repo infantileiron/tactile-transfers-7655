@@ -1,8 +1,8 @@
-from app import deltas, feedback, inventory, journal, observability, policies, release_checks, releases
+from app import deltas, feedback, inventory, journal, observability, policies, release_checks, releases, reviews
 from app.access import Actor
 from app.db import Store
 from app.domain.contracts import COMMANDS, DEMOS, OTHER_POLICY, POLICY, PROFILE, RECORDS
-from app.errors import BusinessError
+from app.errors import BusinessError, Missing
 from app.jsoncodec import integer, object_value
 import platform
 from app.mutations import operate
@@ -75,6 +75,39 @@ class CatalogService:
         actor.require("feedback")
         with self.store.transaction(write=True) as db:
             return feedback.record(db, actor.name, payload)
+
+    def review_preview(self, actor, payload=None):
+        actor.require("audit")
+        params = reviews.review_params(payload)
+        with self.store.transaction() as db:
+            return {"published": False, "live": reviews.live_sheet(db) is not None,
+                    "sheet": reviews.build_sheet(db, params)}
+
+    def review_publish(self, actor, payload, key):
+        actor.require("audit")
+        params = reviews.review_params(payload)
+        with self.store.transaction(write=True) as db:
+            def apply():
+                sheet = reviews.publish_sheet(db, actor.name, params)
+                journal.append(db, actor.name, "review_publish", None,
+                               {"review_no": sheet["review_no"], "checksum": sheet["checksum"]})
+                return sheet
+            return journal.once(db, actor.name, key, "review_publish", params, apply)
+
+    def review_sheet(self, actor, review_no=None):
+        actor.require("audit")
+        with self.store.transaction() as db:
+            if review_no is None:
+                sheet = reviews.live_sheet(db)
+                if sheet is None:
+                    raise Missing("No review sheet has been published")
+                return sheet
+            return reviews.get_sheet(db, review_no)
+
+    def review_history(self, actor, limit=50):
+        actor.require("audit")
+        with self.store.transaction() as db:
+            return {"sheets": reviews.recent_sheets(db, limit)}
 
     def edit(self, actor, action, body, key):
         actor.require("publish" if action in {"publish", "rollback"} else

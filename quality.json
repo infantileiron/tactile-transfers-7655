@@ -115,6 +115,36 @@
         "tests/test_domain.py::GuideTests.test_duplicate_receipt_is_not_a_second_vote",
         "tests/test_domain.py::GuideTests.test_closure_overrides_positive_calibration"
       ]
+    },
+    {
+      "name": "晚班复盘与位次归因",
+      "paths": [
+        "app/reviews.py",
+        "app/schema.py",
+        "app/db.py",
+        "app/feedback.py"
+      ],
+      "tests": [
+        "tests/test_reviews.py::ReviewAnalysisTests::test_intrinsic_route_keeps_verdict_when_slot_moves",
+        "tests/test_reviews.py::ReviewAnalysisTests::test_front_only_selection_boost_is_position_driven",
+        "tests/test_reviews.py::ReviewAnalysisTests::test_arrival_conflict_is_held_for_manual_review",
+        "tests/test_reviews.py::ReviewAnalysisTests::test_single_position_segments_remain_pending",
+        "tests/test_reviews.py::ReviewAnalysisTests::test_insufficient_sample_is_pending_even_with_one_bucket_only",
+        "tests/test_reviews.py::ReviewAnalysisTests::test_weak_route_requires_failing_arrivals_in_both_buckets",
+        "tests/test_reviews.py::ReviewAnalysisTests::test_front_slots_parameter_controls_bucket_split",
+        "tests/test_reviews.py::ReviewAnalysisTests::test_generation_scope_isolates_release_windows",
+        "tests/test_reviews.py::ReviewPublishTests::test_publish_keeps_old_sheet_when_a_later_write_fails",
+        "tests/test_reviews.py::ReviewPublishTests::test_backfill_and_retry_do_not_double_count_confirmed_feedback",
+        "tests/test_reviews.py::ReviewPublishTests::test_publish_is_idempotent_and_key_binds_content",
+        "tests/test_reviews.py::ReviewPublishTests::test_republished_sheet_replaces_live_but_history_stays_complete",
+        "tests/test_reviews.py::ReviewPublishTests::test_viewer_and_editor_cannot_publish_or_read_reviews",
+        "tests/test_reviews.py::ReviewPublishTests::test_live_sheet_missing_before_first_publication",
+        "tests/test_reviews.py::ReviewPublishTests::test_invalid_review_parameters_are_rejected",
+        "tests/test_reviews.py::ReviewMigrationTests::test_version_one_database_backfills_positions",
+        "tests/test_reviews.py::ReviewPerformanceTests::test_sixty_thousand_impressions_meet_latency_and_memory_budget",
+        "tests/test_entry_points.py::HttpTests::test_review_endpoints_require_publisher_and_publish_needs_key",
+        "tests/test_entry_points.py::CliTests::test_cli_review_preview_publish_and_live_read"
+      ]
     }
   ],
   "pitfalls": [
@@ -153,6 +183,34 @@
     {
       "risk": "游标翻页期间的新变化打乱当前批次复核",
       "test": "tests/test_deltas.py::DeltaTests.test_page_bounds_do_not_move_with_new_writes"
+    },
+    {
+      "risk": "位次效应被误当成本身顺手，单一位次段被强行归类",
+      "test": "tests/test_reviews.py::ReviewAnalysisTests::test_single_position_segments_remain_pending"
+    },
+    {
+      "risk": "路线换到后位后结论随位次翻转而不是跟随到达回执",
+      "test": "tests/test_reviews.py::ReviewAnalysisTests::test_intrinsic_route_keeps_verdict_when_slot_moves"
+    },
+    {
+      "risk": "两个桶到达结论冲突时输出确定性定性结论",
+      "test": "tests/test_reviews.py::ReviewAnalysisTests::test_arrival_conflict_is_held_for_manual_review"
+    },
+    {
+      "risk": "复核单发布失败覆盖旧版完整清单",
+      "test": "tests/test_reviews.py::ReviewPublishTests::test_publish_keeps_old_sheet_when_a_later_write_fails"
+    },
+    {
+      "risk": "补录与重试叠加导致已确认曝光被重复计入",
+      "test": "tests/test_reviews.py::ReviewPublishTests::test_backfill_and_retry_do_not_double_count_confirmed_feedback"
+    },
+    {
+      "risk": "旧版数据库缺少位次表导致历史曝光无法复盘",
+      "test": "tests/test_reviews.py::ReviewMigrationTests::test_version_one_database_backfills_positions"
+    },
+    {
+      "risk": "六万曝光规模下复盘生成超出耗时或内存预算",
+      "test": "tests/test_reviews.py::ReviewPerformanceTests::test_sixty_thousand_impressions_meet_latency_and_memory_budget"
     }
   ]
 }
